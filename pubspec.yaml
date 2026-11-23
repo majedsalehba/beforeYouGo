@@ -1,0 +1,29 @@
+name: beforeyougo_voice
+description: >-
+  BeforeYouGo — voice chat, microphone controls and live transcript.
+  Owned by Mohammed Kassem. Drops into the team Flutter app as lib/voice/.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # WebRTC peer connection + data channel to the OpenAI Realtime API.
+  flutter_webrtc: ^1.6.3
+  # Runtime microphone permission on Android / iOS.
+  permission_handler: ^13.0.2
+  # Talks to Mubarak's backend to mint an ephemeral realtime token.
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
