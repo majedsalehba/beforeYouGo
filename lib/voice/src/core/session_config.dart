@@ -23,6 +23,22 @@ enum TurnDetectionMode {
 /// sent on connect, pass nothing (the default) and whatever the backend baked
 /// in is left untouched. Neither choice blocks the other.
 class VoiceSessionConfig {
+  /// Speech-to-text model for the user's audio, lowest latency. The default.
+  static const String transcribeLowLatency = 'gpt-live-transcribe';
+
+  /// Higher-accuracy alternative; transcribes after a turn is committed rather
+  /// than while it is being spoken.
+  static const String transcribeAccurate = 'gpt-transcribe';
+
+  /// Streaming alternative. Try this one first if the default is rejected.
+  static const String transcribeWhisper = 'gpt-realtime-whisper';
+
+  /// The speech-to-speech model, set when the token is minted rather than
+  /// here. Note that `gpt-live-1.1` is a newer voice model but speaks only the
+  /// separate Live API (`/v1/live/sessions`), not the Realtime API this
+  /// module uses — it is not a drop-in replacement.
+  static const String realtimeModel = 'gpt-realtime-2.1';
+
   /// Creates a config. Every field is optional; only the ones set are sent.
   const VoiceSessionConfig({
     this.instructions,
@@ -45,7 +61,7 @@ class VoiceSessionConfig {
   const VoiceSessionConfig.defaults({String? instructions})
       : this(
           instructions: instructions,
-          transcriptionModel: 'gpt-live-transcribe',
+          transcriptionModel: transcribeLowLatency,
           turnDetection: TurnDetectionMode.semanticVad,
         );
 

@@ -34,6 +34,10 @@ class DevApiKeyTokenProvider implements RealtimeTokenProvider {
         _ownsClient = client == null;
 
   /// Default realtime model.
+  ///
+  /// This is the speech-to-speech model for the Realtime API. `gpt-live-1.1`
+  /// is newer but serves the separate Live API (`/v1/live/sessions`) and does
+  /// not work with `/v1/realtime`, so it cannot simply be swapped in here.
   static const String defaultModel = 'gpt-realtime-2.1';
 
   /// Where ephemeral client secrets are minted.
