@@ -52,12 +52,22 @@ class RealtimeCredentials {
   /// at a proxy without touching this module.
   Uri get sdpUrl => _sdpUrl ?? defaultSdpUrl;
 
-  /// The URL actually used, carrying `?model=` only when a model was supplied
-  /// and the endpoint doesn't already specify one. Harmless on the current
-  /// endpoint and required by older ones.
+  /// The URL actually used for the SDP exchange.
+  ///
+  /// `?model=` is appended only when the caller pointed us at a *different*
+  /// endpoint — an older revision or a proxy — and supplied a model. The
+  /// current endpoint fixes the model when the token is minted, so adding the
+  /// parameter there is at best redundant and at worst rejected. Since the
+  /// backend is invited to return `model` for information, this guard keeps a
+  /// helpful response from breaking the connection.
   Uri get resolvedSdpUrl {
     final base = sdpUrl;
-    if (model == null || base.queryParameters.containsKey('model')) return base;
+    final isDefaultEndpoint = _sdpUrl == null;
+    if (model == null ||
+        isDefaultEndpoint ||
+        base.queryParameters.containsKey('model')) {
+      return base;
+    }
     return base.replace(queryParameters: <String, String>{
       ...base.queryParameters,
       'model': model!,

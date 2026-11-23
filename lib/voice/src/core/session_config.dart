@@ -94,13 +94,42 @@ class VoiceSessionConfig {
       tools == null &&
       (extraSessionFields == null || extraSessionFields!.isEmpty);
 
-  /// Builds the `session.update` client event, or null when [isEmpty].
+  /// Builds the `session.update` client events to send on connect. Empty when
+  /// [isEmpty] — which is how "don't touch the backend's configuration" is
+  /// expressed.
   ///
-  /// Returning null is meaningful: it is how "don't touch the backend's
-  /// configuration" is expressed.
-  Map<String, dynamic>? toSessionUpdateEvent() {
-    if (isEmpty) return null;
+  /// Deliberately **two** events rather than one. A `session.update` is
+  /// all-or-nothing: if the server dislikes one field it rejects the whole
+  /// event. Putting the assistant's instructions in the same message as the
+  /// audio settings means a wrong transcription model doesn't just cost the
+  /// transcript — it silently takes the instructions down with it, and the
+  /// call still works, just generic. Split, they fail independently, and the
+  /// debug panel shows exactly which one was refused.
+  List<Map<String, dynamic>> toSessionUpdateEvents() {
+    if (isEmpty) return const <Map<String, dynamic>>[];
 
+    final events = <Map<String, dynamic>>[];
+
+    final behaviour = <String, dynamic>{
+      if (instructions != null) 'instructions': instructions,
+      if (tools != null) 'tools': tools,
+      ...?extraSessionFields,
+    };
+    if (behaviour.isNotEmpty) {
+      events.add(<String, dynamic>{
+        'type': 'session.update',
+        'session': <String, dynamic>{'type': 'realtime', ...behaviour},
+      });
+    }
+
+    final audioEvent = _audioUpdateEvent();
+    if (audioEvent != null) events.add(audioEvent);
+
+    return events;
+  }
+
+  /// The audio half of the configuration: transcription and turn detection.
+  Map<String, dynamic>? _audioUpdateEvent() {
     final input = <String, dynamic>{};
     if (transcriptionModel != null || transcriptionLanguages != null) {
       input['transcription'] = <String, dynamic>{
@@ -122,16 +151,12 @@ class VoiceSessionConfig {
       if (input.isNotEmpty) 'input': input,
       if (output.isNotEmpty) 'output': output,
     };
+    if (audio.isEmpty) return null;
 
-    final session = <String, dynamic>{
-      'type': 'realtime',
-      if (instructions != null) 'instructions': instructions,
-      if (audio.isNotEmpty) 'audio': audio,
-      if (tools != null) 'tools': tools,
-      ...?extraSessionFields,
+    return <String, dynamic>{
+      'type': 'session.update',
+      'session': <String, dynamic>{'type': 'realtime', 'audio': audio},
     };
-
-    return <String, dynamic>{'type': 'session.update', 'session': session};
   }
 
   Map<String, dynamic>? _turnDetectionJson() {

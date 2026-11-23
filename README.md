@@ -110,7 +110,9 @@ to match mine exactly:
 ```
 
 Optional fields, used when present: `expires_at` (unix seconds or ISO-8601),
-`model`, and `sdp_url` if you want the SDP exchange routed through a proxy.
+`sdp_url` if you want the SDP exchange routed through a proxy, and `model`
+(informational — the model is fixed when you mint the token, so returning it
+is safe but changes nothing).
 
 Server-side, that route mints the secret by calling
 `POST https://api.openai.com/v1/realtime/client_secrets`. The app then POSTs
@@ -151,6 +153,20 @@ Pick whichever suits you; the module doesn't care. The placeholder prompt in
 `lib/demo/voice_demo_app.dart` is scaffolding so the harness has something
 coherent to say — **replace it with yours, don't merge with it.**
 
+Two things worth knowing if you take option A:
+
+- Your instructions and the audio settings go out as **two separate
+  `session.update` events**, not one. A `session.update` is all-or-nothing, so
+  bundling them means a transcription model the server dislikes would silently
+  discard your instructions as well — the call would still work, just generic,
+  which is a horrible thing to debug. Split, they fail independently.
+- **On the first run against a real key, check the debug panel for a
+  `session.updated` event.** If an `error` arrives instead, the configuration
+  was rejected and the relevant half did not apply. I picked
+  `gpt-live-transcribe` and `semantic_vad` from the docs but have only
+  exercised them against the mock, so this is the one thing I could not verify
+  without a key.
+
 One thing worth knowing: a speech-to-speech session will happily talk without
 ever transcribing the *user*, and then the chat shows only half the
 conversation. `transcriptionModel` is what switches that on, and it is set in
@@ -170,6 +186,12 @@ controller.finalizedTurns.listen((entry) {
 times a second as words stream in; saving on that would write dozens of
 partial rows per sentence. Completion is also idempotent, so a line is never
 published twice.
+
+Note that **starting a new call clears the on-screen list.** A new journey
+starts a new conversation, and anything from the previous one has already
+reached you through `finalizedTurns`. If the team would rather the list carried
+over between calls, remove the `transcript.clear()` in `VoiceSession.start()` —
+it is one line, but it is a product call, not mine.
 
 `TranscriptEntry.toJson()` / `fromJson()` give you the storage shape —
 `id`, `speaker`, `text`, `isFinal`, `failed`, `createdAt`, `updatedAt`. Keep
@@ -262,9 +284,9 @@ debug panel still shows them.
 flutter test
 ```
 
-48 tests, all green.
+57 tests, all green.
 
-**43 cover the conversation end to end** against the scripted transport:
+**44 cover the conversation end to end** against the scripted transport:
 transcript ordering and finalisation, the hand-off to the history layer,
 denied microphone permission, backend failure, retry after an error, restart
 after Stop, mute, both session-configuration paths, and the event-name
@@ -273,6 +295,11 @@ fallbacks.
 **5 cover the widgets**: the Start button's label and its inert state while
 connecting, the empty prompt, both speakers appearing in the chat, and that
 muting does not end the call.
+
+**8 cover the wiring** — which backend `forApp` selects, the SDP endpoint, and
+that credentials never print the secret. That last group exists because a
+mis-wired branch is the failure that hides best: it compiles, it returns a
+working controller, and it quietly runs on scripted replies.
 
 If you add widget tests of your own, note that they run on a fake clock —
 `await controller.start()` waits on a timer nothing is advancing and will hang.
@@ -292,3 +319,5 @@ Leave the call running and pump the clock instead; `_advance` in
 | No microphone on a `http://192.168.x.x` build | `getUserMedia` needs a secure context. Use `localhost` or real HTTPS. |
 | Assistant interrupts itself | Echo cancellation off, or the mic is hearing the speaker. Headphones confirm it in two seconds. |
 | "The server refused to start a voice session (401)" | The backend's own API key, not the app's. The app never holds one. |
+| Replies are generic and ignore the instructions | A `session.update` was rejected. Look for `error` instead of `session.updated` in the debug panel. |
+| The SDP exchange returns 400 with no clear reason | Check the exact `Content-Type` reaching the service. Error detail is included in the exception's `cause`. |

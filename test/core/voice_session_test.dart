@@ -321,7 +321,11 @@ void main() {
   });
 
   group('session configuration — the hand-off to the AI instructions', () {
-    test('a provided config is sent as session.update on connect', () async {
+    test('instructions and audio settings are sent as separate updates',
+        () async {
+      // Split on purpose: session.update is all-or-nothing, so bundling them
+      // means a rejected transcription model silently discards the
+      // instructions too and the call runs on generic behaviour.
       final transport = _RecordingTransport();
       final session = VoiceSession(
         tokenProvider: const StaticTokenProvider(_credentials),
@@ -334,18 +338,42 @@ void main() {
 
       await session.start();
 
-      expect(transport.sent, hasLength(1));
-      final update = transport.sent.single;
-      expect(update['type'], 'session.update');
-      final sessionField = update['session']! as Map<String, dynamic>;
-      expect(sessionField['instructions'], 'Ask where the traveller is going.');
+      expect(transport.sent, hasLength(2));
+      expect(
+        transport.sent.every((e) => e['type'] == 'session.update'),
+        isTrue,
+      );
 
-      final audio = sessionField['audio']! as Map<String, dynamic>;
-      final input = audio['input']! as Map<String, dynamic>;
+      final behaviour = transport.sent.first['session']! as Map<String, dynamic>;
+      expect(behaviour['instructions'], 'Ask where the traveller is going.');
+      expect(behaviour.containsKey('audio'), isFalse,
+          reason: 'audio settings must not ride along with the instructions');
+
+      final audioSession = transport.sent[1]['session']! as Map<String, dynamic>;
+      final input =
+          (audioSession['audio']! as Map<String, dynamic>)['input']!
+              as Map<String, dynamic>;
       expect((input['transcription']! as Map<String, dynamic>)['model'],
           'gpt-live-transcribe');
       expect((input['turn_detection']! as Map<String, dynamic>)['type'],
           'semantic_vad');
+      expect(audioSession.containsKey('instructions'), isFalse);
+    });
+
+    test('a config with only instructions sends only one update', () async {
+      final transport = _RecordingTransport();
+      final session = VoiceSession(
+        tokenProvider: const StaticTokenProvider(_credentials),
+        transportFactory: () => transport,
+        sessionConfig: const VoiceSessionConfig(instructions: 'Be brief.'),
+      );
+      addTearDown(session.dispose);
+
+      await session.start();
+
+      expect(transport.sent, hasLength(1));
+      expect((transport.sent.single['session']! as Map<String, dynamic>)
+          ['instructions'], 'Be brief.');
     });
 
     test('no config means the backend configuration is left alone', () async {

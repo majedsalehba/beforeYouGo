@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show MediaStream;
 
 import '../core/connection_state.dart';
+import '../core/dev_token_provider.dart';
 import '../core/mock_transport.dart';
 import '../core/realtime_transport.dart';
 import '../core/session_config.dart';
@@ -36,7 +37,10 @@ class VoiceSessionController extends ChangeNotifier {
   /// 1. [forceMock] — always the scripted mock.
   /// 2. [backendSessionUrl] (or the `BEFOREYOUGO_API_BASE` dart-define) — the
   ///    team backend mints the token. This is the real path.
-  /// 3. Otherwise — the scripted mock.
+  /// 3. An `OPENAI_API_KEY` dart-define — the app mints its own token. Local
+  ///    development only, for working on the voice flow before the backend
+  ///    route exists. See [DevApiKeyTokenProvider].
+  /// 4. Otherwise — the scripted mock.
   ///
   /// Mock is the zero-configuration default on purpose: a fresh clone runs and
   /// demos with no key, no backend and no setup, and nobody is tempted to
@@ -50,17 +54,28 @@ class VoiceSessionController extends ChangeNotifier {
     bool forceMock = false,
   }) {
     final resolvedUrl = backendSessionUrl ?? _urlFromEnvironment();
-    final useMock = forceMock || resolvedUrl == null;
 
-    if (useMock) {
+    if (!forceMock && resolvedUrl != null) {
       return VoiceSessionController(
-        isUsingMock: true,
         session: VoiceSession(
-          // The mock never spends the token, so a placeholder is honest here.
-          tokenProvider: const StaticTokenProvider(
-            RealtimeCredentials(clientSecret: 'mock'),
+          tokenProvider: BackendTokenProvider(
+            endpoint: resolvedUrl,
+            headers: backendHeaders,
           ),
-          transportFactory: MockRealtimeTransport.new,
+          transportFactory: WebRtcRealtimeTransport.new,
+          sessionConfig: sessionConfig,
+          ensureMicrophonePermission: microphone.ensureGranted,
+        ),
+      );
+    }
+
+    if (!forceMock && DevApiKeyTokenProvider.isConfigured) {
+      return VoiceSessionController(
+        session: VoiceSession(
+          tokenProvider: DevApiKeyTokenProvider(
+            voice: sessionConfig?.voice,
+          ),
+          transportFactory: WebRtcRealtimeTransport.new,
           sessionConfig: sessionConfig,
           ensureMicrophonePermission: microphone.ensureGranted,
         ),
@@ -68,12 +83,13 @@ class VoiceSessionController extends ChangeNotifier {
     }
 
     return VoiceSessionController(
+      isUsingMock: true,
       session: VoiceSession(
-        tokenProvider: BackendTokenProvider(
-          endpoint: resolvedUrl,
-          headers: backendHeaders,
+        // The mock never spends the token, so a placeholder is honest here.
+        tokenProvider: const StaticTokenProvider(
+          RealtimeCredentials(clientSecret: 'mock'),
         ),
-        transportFactory: WebRtcRealtimeTransport.new,
+        transportFactory: MockRealtimeTransport.new,
         sessionConfig: sessionConfig,
         ensureMicrophonePermission: microphone.ensureGranted,
       ),

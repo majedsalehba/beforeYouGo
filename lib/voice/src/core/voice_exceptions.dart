@@ -11,8 +11,13 @@ sealed class VoiceException implements Exception {
   /// The underlying error, kept for logging.
   final Object? cause;
 
+  /// Includes [cause] — it holds the server's own explanation (an error body,
+  /// a socket error), and a message written for a user says nothing a
+  /// developer can act on. Printing only the friendly text is the difference
+  /// between a two-minute fix and an hour of guessing.
   @override
-  String toString() => '$runtimeType: $message';
+  String toString() =>
+      cause == null ? '$runtimeType: $message' : '$runtimeType: $message (cause: $cause)';
 }
 
 /// The app could not get a realtime token from the backend.

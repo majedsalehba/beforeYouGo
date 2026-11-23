@@ -184,9 +184,12 @@ class VoiceSession {
     await transport.connect(credentials);
 
     // By contract, connect resolves once the event channel is open, so it is
-    // safe to configure the session here.
-    final update = _sessionConfig?.toSessionUpdateEvent();
-    if (update != null) transport.send(update);
+    // safe to configure the session here. Sent as separate events so that a
+    // rejected audio setting cannot also discard the assistant's instructions.
+    for (final update
+        in _sessionConfig?.toSessionUpdateEvents() ?? const <Map<String, dynamic>>[]) {
+      transport.send(update);
+    }
 
     _microphoneEnabled = transport.isMicrophoneEnabled;
     _setConnectionState(VoiceConnectionState.connected);

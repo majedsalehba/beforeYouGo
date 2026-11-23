@@ -248,14 +248,16 @@ class WebRtcRealtimeTransport implements RealtimeTransport {
   ) async {
     http.Response response;
     try {
-      response = await _client.post(
-        credentials.resolvedSdpUrl,
-        headers: <String, String>{
-          'Authorization': 'Bearer ${credentials.clientSecret}',
-          'Content-Type': 'application/sdp',
-        },
-        body: offerSdp,
-      );
+      // Sent as bytes rather than via `client.post(body: ...)` on purpose:
+      // passing a String makes http rewrite the header to
+      // `application/sdp; charset=utf-8`, and a service that matches the
+      // content type exactly rejects the offer. Setting bodyBytes leaves the
+      // header alone.
+      final request = http.Request('POST', credentials.resolvedSdpUrl)
+        ..headers['Authorization'] = 'Bearer ${credentials.clientSecret}'
+        ..headers['Content-Type'] = 'application/sdp'
+        ..bodyBytes = utf8.encode(offerSdp);
+      response = await http.Response.fromStream(await _client.send(request));
     } on Object catch (error) {
       throw VoiceTransportException(
         "Couldn't reach the voice service. Check your connection and try again.",
