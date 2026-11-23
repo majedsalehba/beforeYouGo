@@ -351,9 +351,14 @@ class VoiceSession {
     final transport = _transport;
     _transport = null;
 
-    await _eventSub?.cancel();
+    // Not awaited. Cancelling takes effect immediately — no further events are
+    // delivered either way — and the returned future has no resource of its own
+    // to wait on. Awaiting it makes Stop depend on stream-controller internals,
+    // and under a widget test's fake clock that future may never complete,
+    // which leaves the session wedged in `closing` forever.
+    unawaited(_eventSub?.cancel());
     _eventSub = null;
-    await _stateSub?.cancel();
+    unawaited(_stateSub?.cancel());
     _stateSub = null;
 
     if (transport == null) return;

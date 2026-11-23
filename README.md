@@ -230,7 +230,7 @@ Two decisions explain most of the structure:
 **`core/` has no Flutter imports.** The conversation flow — event parsing,
 transcript assembly, the state machine — is where the real bugs live, and
 keeping it Flutter-free means it is testable without a device or a widget
-tree. All 43 tests run against a scripted transport in under a second.
+tree. The whole suite runs against a scripted transport in about a second.
 
 **Event names are compared in exactly one function.** The realtime API has
 renamed its transcript events between revisions
@@ -249,11 +249,22 @@ debug panel still shows them.
 flutter test
 ```
 
-43 tests, covering the conversation end to end against the scripted transport:
+48 tests, all green.
+
+**43 cover the conversation end to end** against the scripted transport:
 transcript ordering and finalisation, the hand-off to the history layer,
 denied microphone permission, backend failure, retry after an error, restart
 after Stop, mute, both session-configuration paths, and the event-name
 fallbacks.
+
+**5 cover the widgets**: the Start button's label and its inert state while
+connecting, the empty prompt, both speakers appearing in the chat, and that
+muting does not end the call.
+
+If you add widget tests of your own, note that they run on a fake clock —
+`await controller.start()` waits on a timer nothing is advancing and will hang.
+Leave the call running and pump the clock instead; `_advance` in
+`test/widgets/voice_widgets_test.dart` shows the pattern.
 
 ---
 

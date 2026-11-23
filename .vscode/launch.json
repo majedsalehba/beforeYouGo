@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Voice harness (mock, no setup)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Voice harness (team backend)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=BEFOREYOUGO_API_BASE=${input:apiBase}"
+      ]
+    },
+    {
+      "name": "Voice harness (direct key — local dev only)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=OPENAI_API_KEY=${input:openAiKey}"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "apiBase",
+      "type": "promptString",
+      "description": "Base URL of the BeforeYouGo backend, e.g. https://api.example.com"
+    },
+    {
+      "id": "openAiKey",
+      "type": "promptString",
+      "description": "API key — prompted each run so it is never stored in the repo",
+      "password": true
+    }
+  ]
+}

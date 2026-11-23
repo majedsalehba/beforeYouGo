@@ -146,6 +146,12 @@ class WebRtcRealtimeTransport implements RealtimeTransport {
     // owns it.
     final channelOpen = Completer<void>();
     _channelOpen = channelOpen;
+    // Teardown completes this with an error to unblock a half-open connect.
+    // By then the connect timeout may already have abandoned the future, so
+    // keep a swallowing handler attached: an error delivered to no listener
+    // surfaces as an unhandled async exception and takes the app down in
+    // debug. The real error still reaches the caller through the await below.
+    unawaited(channelOpen.future.catchError((Object _) {}));
     final channel = await pc.createDataChannel(
       eventChannelLabel,
       RTCDataChannelInit()..ordered = true,
