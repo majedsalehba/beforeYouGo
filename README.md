@@ -188,6 +188,19 @@ all and the conversation is scripted end to end.
 
 ## Merging into the team repo
 
+Work lives on the `feature/voice-kassem` branch. Once the shared repo exists:
+
+```bash
+git remote add team git@github.com:<org>/<repo>.git
+git fetch team
+git rebase team/main                 # replay my commits on top of theirs
+git push -u team feature/voice-kassem
+```
+
+Then open a pull request. Rebasing rather than merging keeps the history as a
+clean run of my commits instead of burying them under a merge bubble, which
+matters here because the commits are the record of who built what.
+
 The module is self-contained under `lib/voice/`:
 
 1. Copy `lib/voice/` into the app's `lib/`.
