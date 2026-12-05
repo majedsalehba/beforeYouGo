@@ -23,6 +23,7 @@ flutter run -d chrome  # works in the browser too
 | | |
 |---|---|
 | **[Integration guide](docs/INTEGRATION.md)** | **Using this from a screen, and the seam with each teammate's work.** Start here if you just want it working. |
+| [History module](docs/HISTORY_MODULE.md) | Saved conversations, packing checklists, Firebase setup and testing. |
 | [Architecture](docs/ARCHITECTURE.md) | How it fits together and why. Start here if you need to change it. |
 | [API reference](docs/API_REFERENCE.md) | Every public class, method and property. |
 | [Realtime API](docs/REALTIME_API.md) | What goes over the wire, and what is unverified. |
