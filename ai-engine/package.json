@@ -1,0 +1,27 @@
+
+{
+  "name": "beforeyougo-ai",
+  "version": "1.0.0",
+  "description": "AI-powered journey and activity preparation engine for BeforeYouGo",
+  "main": "conversation.js",
+  "scripts": {
+    "start": "node --env-file=.env chat.js",
+    "test": "node testValidation.js && node testDuration.js && node --env-file=.env testEdgeCases.js",
+    "test:validation": "node testValidation.js",
+    "test:duration": "node testDuration.js",
+    "test:edge": "node --env-file=.env testEdgeCases.js"
+  },
+  "keywords": [
+    "ai",
+    "gemini",
+    "checklist",
+    "journey",
+    "assistant"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/genai": "^3.6.1"
+  }
+}
