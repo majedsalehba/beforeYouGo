@@ -185,21 +185,20 @@ the event types; it is a contained change to `event_normalizer.dart` and
 
 ## Barhesh — database, history and saved checklists
 
-### Listen to finished lines, not fragments
+### Connect the history recorder
 
 ```dart
-controller.finalizedTurns.listen((entry) {
-  firestore.collection('messages').add(entry.toJson());
-});
+final recorder = VoiceHistoryRecorder(voice: controller, repository: history);
+VoiceStartButton(controller: controller, onToggle: recorder.toggle);
 ```
 
-`finalizedTurns` fires **once per completed line**. The live chat updates many
-times a second as words stream in; saving on that would write dozens of partial
-rows per sentence.
+`VoiceHistoryRecorder` starts a fresh conversation ID with each call and
+subscribes to `finalizedTurns`. See [the history module guide](HISTORY_MODULE.md)
+for the imports, Firebase setup, retry handling, and checklist handoff.
 
 | Guarantee | Meaning for you |
 |---|---|
-| Idempotent | A line is never published twice. No dedup needed. |
+| Stable item ID | Identical completions are skipped. A corrected line can be published with the same ID and a later update time. |
 | Final text only | `isFinal` is always true. |
 | Silence skipped | Turns that transcribe to nothing never arrive. |
 | Failed turns skipped | Nothing untrustworthy is published. |
@@ -221,12 +220,10 @@ rows per sentence.
 `TranscriptEntry.fromJson()` reads it back for your history screens. Keep
 changes additive and both sides keep working.
 
-### One behaviour to confirm with the team
+### Call boundaries
 
-**Starting a new call clears the on-screen list.** A new journey is a new
-conversation, and anything from the previous one has already reached you. If
-the team would rather the list carried over, remove the `transcript.clear()` in
-`VoiceSession.start()` — one line, but it is a product call, not mine.
+**Starting a new call clears the on-screen list.** The recorder keeps queued
+writes attached to the original conversation's ID while the next call runs.
 
 ---
 

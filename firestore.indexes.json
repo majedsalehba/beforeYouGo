@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "conversations", "fieldPath": "preview", "indexes": [] },
+    { "collectionGroup": "messages", "fieldPath": "text", "indexes": [] },
+    { "collectionGroup": "checklists", "fieldPath": "items", "indexes": [] }
+  ]
+}

@@ -19,9 +19,14 @@ dependencies:
   permission_handler: ^13.0.2
   # Talks to Mubarak's backend to mint an ephemeral realtime token.
   http: ^1.6.0
+  firebase_core: ^4.2.1
+  cloud_firestore: ^6.1.0
+  firebase_auth: ^6.1.2
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 

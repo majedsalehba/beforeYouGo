@@ -27,6 +27,16 @@ Thumbs.db
 # Secrets — never commit API keys. See docs/PLATFORM_SETUP.md for the
 # --dart-define workflow used for local development.
 .env
+.env.*
+!.env.example
 *.env
 secrets.json
 dart_define.json
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+firebase-debug.log*
+firestore-debug.log*
+.firebase/

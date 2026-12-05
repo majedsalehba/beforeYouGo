@@ -14,6 +14,8 @@ class VoiceStartButton extends StatefulWidget {
     required this.controller,
     this.size = 168,
     this.idleLabel = 'Start',
+    this.onToggle,
+    this.enabled = true,
     super.key,
   });
 
@@ -25,6 +27,12 @@ class VoiceStartButton extends StatefulWidget {
 
   /// Text shown before a call begins.
   final String idleLabel;
+
+  /// Optional action for an app that attaches work to the call lifecycle.
+  final VoidCallback? onToggle;
+
+  /// Whether the app is ready to accept calls.
+  final bool enabled;
 
   @override
   State<VoiceStartButton> createState() => _VoiceStartButtonState();
@@ -84,7 +92,9 @@ class _VoiceStartButtonState extends State<VoiceStartButton>
       builder: (BuildContext context, _) {
         final state = widget.controller.connectionState;
         final live = state.isLive;
-        final background = live ? colors.errorContainer : colors.primaryContainer;
+        final canToggle = widget.enabled && !state.isBusy;
+        final background =
+            live ? colors.errorContainer : colors.primaryContainer;
         final foreground =
             live ? colors.onErrorContainer : colors.onPrimaryContainer;
         final label = state == VoiceConnectionState.idle ||
@@ -94,6 +104,7 @@ class _VoiceStartButtonState extends State<VoiceStartButton>
 
         return Semantics(
           button: true,
+          enabled: canToggle,
           label: live ? 'Stop the voice chat' : 'Start the voice chat',
           child: AnimatedBuilder(
             animation: _pulse,
@@ -120,7 +131,9 @@ class _VoiceStartButtonState extends State<VoiceStartButton>
               child: InkWell(
                 // Disabled while connecting so a double tap can't open a
                 // second microphone.
-                onTap: state.isBusy ? null : widget.controller.toggle,
+                onTap: canToggle
+                    ? (widget.onToggle ?? widget.controller.toggle)
+                    : null,
                 child: SizedBox.square(
                   dimension: widget.size,
                   child: Column(

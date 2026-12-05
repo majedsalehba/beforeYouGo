@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function conversationPath(uid, conversationId) {
+      return /databases/$(database)/documents/users/$(uid)/conversations/$(conversationId);
+    }
+
+    function activeConversation(uid, conversationId) {
+      let parent = conversationPath(uid, conversationId);
+      return existsAfter(parent) && getAfter(parent).data.deleting == false;
+    }
+
+    function validConversation(record) {
+      return record.keys().hasAll(['createdAt', 'updatedAt', 'preview', 'deleting'])
+        && record.keys().hasOnly(['createdAt', 'updatedAt', 'preview', 'deleting'])
+        && record.createdAt is timestamp && record.updatedAt is timestamp
+        && record.updatedAt >= record.createdAt
+        && record.preview is string && record.preview.size() <= 480
+        && record.deleting is bool;
+    }
+
+    function validMessage(record) {
+      return record.keys().hasAll(['id', 'speaker', 'text', 'isFinal', 'failed',
+        'createdAt', 'updatedAt'])
+        && record.keys().hasOnly(['id', 'speaker', 'text', 'isFinal', 'failed',
+          'createdAt', 'updatedAt'])
+        && record.id is string && record.id.size() > 0
+        && record.speaker in ['user', 'assistant']
+        && record.text is string && record.text.matches('(?s).*\\S.*')
+        && record.isFinal == true && record.failed == false
+        && record.createdAt is string && record.updatedAt is string;
+    }
+
+    function validChecklist(record) {
+      return record.keys().hasAll(['journey', 'items', 'conversationId',
+        'createdAt', 'updatedAt'])
+        && record.keys().hasOnly(['journey', 'items', 'conversationId',
+          'createdAt', 'updatedAt'])
+        && record.journey is map
+        && record.journey.keys().hasAll(['destination', 'purpose', 'duration'])
+        && record.journey.keys().hasOnly(['destination', 'purpose', 'duration'])
+        && record.journey.destination is string && record.journey.purpose is string
+        && record.journey.duration is string
+        && record.items is list && record.items.size() <= 100
+        && (record.conversationId == null || record.conversationId is string)
+        && record.createdAt is timestamp && record.updatedAt is timestamp
+        && record.updatedAt >= record.createdAt;
+    }
+
+    match /users/{uid}/conversations/{conversationId} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && validConversation(request.resource.data)
+        && request.resource.data.deleting == false;
+      allow update: if owns(uid) && validConversation(request.resource.data)
+        && resource.data.deleting == false
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt >= resource.data.updatedAt;
+      allow delete: if owns(uid) && resource.data.deleting == true;
+
+      match /messages/{messageId} {
+        allow read, delete: if owns(uid);
+        allow create, update: if owns(uid) && validMessage(request.resource.data)
+          && activeConversation(uid, conversationId);
+      }
+    }
+
+    match /users/{uid}/checklists/{checklistId} {
+      allow read, delete: if owns(uid);
+      allow create: if owns(uid) && validChecklist(request.resource.data);
+      // Transactions retry against the newest document version. A timestamp
+      // comparison against that version can turn a retry into a rules denial.
+      allow update: if owns(uid) && validChecklist(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+  }
+}
